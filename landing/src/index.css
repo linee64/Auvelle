@@ -8,11 +8,9 @@
   --color-ink-3: #141416;
   --color-line: rgba(255, 255, 255, 0.08);
   --color-line-strong: rgba(255, 255, 255, 0.14);
-  --color-mist: #8b8b86;
-  --color-paper: #f3f1ea;
-  --color-paper-dim: #c9c6bc;
-  --color-gold: #e3c08d;
-  --color-gold-soft: rgba(227, 192, 141, 0.18);
+  --color-mist: #8a8a8a;
+  --color-paper: #ffffff;
+  --color-paper-dim: #c2c2c2;
 }
 
 html {
@@ -29,7 +27,7 @@ body {
 }
 
 ::selection {
-  background: rgba(227, 192, 141, 0.28);
+  background: rgba(255, 255, 255, 0.28);
   color: #050507;
 }
 
@@ -108,7 +106,7 @@ body {
   position: absolute;
   inset: -42%;
   border-radius: 999px;
-  background: radial-gradient(circle, rgba(227, 192, 141, 0.7), rgba(227, 192, 141, 0) 68%);
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.7), rgba(255, 255, 255, 0) 68%);
   opacity: 0;
   pointer-events: none;
 }
@@ -133,11 +131,11 @@ body {
     105deg,
     transparent 0%,
     transparent 36%,
-    rgba(255, 250, 240, 0.2) 44%,
+    rgba(255, 255, 255, 0.2) 44%,
     #fff 49%,
-    #e3c08d 50%,
+    #fff 50%,
     #fff 51%,
-    rgba(255, 250, 240, 0.2) 56%,
+    rgba(255, 255, 255, 0.2) 56%,
     transparent 64%,
     transparent 100%
   );
