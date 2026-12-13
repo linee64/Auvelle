@@ -1,0 +1,10 @@
+{
+  "name": "auvelle",
+  "private": true,
+  "scripts": {
+    "deb": "npm run dev --prefix landing",
+    "dev": "npm run dev --prefix landing",
+    "build": "npm run build --prefix landing",
+    "preview": "npm run preview --prefix landing"
+  }
+}
