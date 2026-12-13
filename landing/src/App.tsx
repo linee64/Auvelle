@@ -41,7 +41,7 @@ const steps = [
   {
     n: '03',
     t: 'Fix',
-    d: '2GIS, Google Maps, your site, and the public sources models read. Russian and Kazakh.',
+    d: 'Your site, Google Maps, and the public sources models read.',
   },
   {
     n: '04',
@@ -54,7 +54,7 @@ const namedInstead = [
   { name: 'Competitor A', n: 18 },
   { name: 'Competitor B', n: 11 },
   { name: 'A directory roundup', n: 7 },
-  { name: 'Your center', n: 4, you: true },
+  { name: 'Your business', n: 4, you: true },
 ]
 
 const sampleMentions = [
@@ -68,11 +68,11 @@ const sampleMentions = [
 const weaknesses = [
   {
     t: 'Your site',
-    d: 'Service pages do not state the offer, the branch, and the price in Russian and Kazakh.',
+    d: 'Service pages do not state the offer, the location, and what is included.',
   },
   {
-    t: '2GIS',
-    d: 'Categories and services are thin for the way people search in Almaty.',
+    t: 'Business listings',
+    d: 'Categories and services are thin for the way people search in the city.',
   },
   {
     t: 'Google Maps',
@@ -87,7 +87,7 @@ const weaknesses = [
 const faqs = [
   {
     q: 'What does the pilot cost?',
-    a: '0 KZT upfront. 30,000 KZT only after a before/after report shows at least five more mentions. If it does not, that fee is not due.',
+    a: 'Nothing upfront. You pay only after a before/after report shows at least five more mentions across 30 prompts over 3–4 weeks. If it does not, that payment is not due.',
   },
   {
     q: 'What counts as a proven result?',
@@ -103,7 +103,7 @@ const faqs = [
   },
   {
     q: 'What do you actually change?',
-    a: '2GIS, Google Maps, your site, and other public sources the models can read. The work is in Russian and Kazakh, for education centers and dental clinics in Almaty.',
+    a: 'Your site, Google Maps, and other public sources the models can read. The first engagements are with local businesses, starting with education centers and dental clinics.',
   },
   {
     q: 'How long does the pilot take?',
@@ -235,7 +235,7 @@ export default function App() {
           <div className="pointer-events-none absolute inset-0 z-[1] bg-[radial-gradient(ellipse_72%_58%_at_50%_42%,rgba(5,5,7,0.94)_0%,rgba(5,5,7,0.78)_46%,rgba(5,5,7,0.38)_100%)]" />
 
           <div className="relative z-10 mx-auto flex min-h-[calc(100svh-4rem)] max-w-[1120px] flex-col items-center justify-center px-5 py-24 text-center md:py-28">
-            <p className="text-[12px] font-medium uppercase tracking-[0.22em] text-gold">Almaty · Kazakhstan</p>
+            <p className="text-[12px] font-medium uppercase tracking-[0.22em] text-gold">AI visibility</p>
             <h1 className="mt-7 text-[clamp(2.6rem,5.1vw,4.35rem)] font-medium leading-[1.02] tracking-[-0.045em] text-paper">
               <span className="sr-only">Get named in ChatGPT, Gemini, Perplexity, Claude, and Grok.</span>
               <span aria-hidden="true" className="flex flex-col items-center gap-[0.06em]">
@@ -274,7 +274,7 @@ export default function App() {
             </div>
             <p className="mt-6 text-[13px] text-paper-dim">
               <a href="#pilot" className="underline decoration-gold/40 underline-offset-4 hover:decoration-gold">
-                0 KZT upfront. 30,000 KZT only after +5 mentions.
+                No upfront payment. You pay only after +5 mentions.
               </a>
             </p>
           </div>
@@ -324,7 +324,7 @@ export default function App() {
                 <span className="rounded-full border border-gold/40 px-2.5 py-1 text-[10px] font-medium uppercase tracking-[0.16em] text-gold">
                   Example
                 </span>
-                <p className="text-[13px] text-mist">IELTS center · Almaty · not a client result</p>
+                <p className="text-[13px] text-mist">Language school · sample city · not a client result</p>
               </div>
 
               <div className="mt-10 grid gap-12 md:grid-cols-2">
@@ -442,7 +442,7 @@ export default function App() {
                 <h2 className="mt-4 text-[2.1rem] font-medium tracking-[-0.04em] md:text-[3.25rem]">Two niches</h2>
               </div>
               <p className="max-w-[26rem] text-[15px] leading-relaxed text-mist">
-                Education centers and dental clinics in Almaty. The prompts are the ones a parent or a patient
+                Local businesses, starting with education and dental. The prompts are the ones a parent or a patient
                 would type.
               </p>
             </div>
@@ -458,10 +458,10 @@ export default function App() {
                 style={cardStyle}
               >
                 <p className="text-[12px] uppercase tracking-[0.16em] text-gold">Education</p>
-                <h3 className="mt-10 text-[1.7rem] font-medium tracking-tight">Language, IELTS, IT, and UNT centers</h3>
+                <h3 className="mt-10 text-[1.7rem] font-medium tracking-tight">Language, IELTS, and IT centers</h3>
                 <p className="mt-4 max-w-[34rem] text-[15px] leading-relaxed text-mist">
-                  Prompts such as “best IELTS courses in Almaty”, “IT courses for adults”, and “UNT prep”. The
-                  work is getting the center into that answer.
+                  Prompts such as “best IELTS courses nearby”, “IT courses for adults”, and “language classes
+                  for adults”. The work is getting the center into that answer.
                 </p>
               </SpotlightCard>
               <SpotlightCard
@@ -477,7 +477,7 @@ export default function App() {
                 <p className="text-[12px] uppercase tracking-[0.16em] text-gold">Healthcare</p>
                 <h3 className="mt-10 text-[1.7rem] font-medium tracking-tight">Dental clinics</h3>
                 <p className="mt-4 max-w-[34rem] text-[15px] leading-relaxed text-mist">
-                  “Dental implants in Almaty”, “braces for adults”, “pediatric dentist”. The short list in the
+                  “Dental implants nearby”, “braces for adults”, “pediatric dentist”. The short list in the
                   answer is often the short list people book.
                 </p>
               </SpotlightCard>
@@ -525,20 +525,16 @@ export default function App() {
               the result.
             </h2>
             <p className="mt-5 max-w-[36rem] text-[16px] leading-relaxed text-paper-dim">
-              One engagement. No subscription tiers. The 30,000 KZT is due only when the before/after report
-              shows at least five more mentions.
+              One engagement. No subscription tiers. Nothing is due upfront. You pay only when the before/after
+              report shows at least five more mentions.
             </p>
 
-            <div className="mt-14 grid gap-10 sm:grid-cols-2 lg:grid-cols-4">
-              <div>
-                <p className="text-[2.6rem] font-medium leading-none tracking-[-0.04em]">0</p>
-                <p className="mt-3 text-[14px] leading-relaxed text-mist">KZT upfront</p>
-              </div>
+            <div className="mt-14 grid gap-10 sm:grid-cols-3">
               <div>
                 <p className="text-[2.6rem] font-medium leading-none tracking-[-0.04em]">
-                  <CountUp to={30000} separator=" " duration={1.5} />
+                  <CountUp to={0} duration={0.8} />
                 </p>
-                <p className="mt-3 text-[14px] leading-relaxed text-mist">KZT, only after the result</p>
+                <p className="mt-3 text-[14px] leading-relaxed text-mist">upfront</p>
               </div>
               <div>
                 <p className="text-[2.6rem] font-medium leading-none tracking-[-0.04em]">
