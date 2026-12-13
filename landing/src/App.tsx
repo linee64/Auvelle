@@ -1,5 +1,11 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { lazy, Suspense, useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import BlurText from './bits/BlurText'
+import CountUp from './bits/CountUp'
+import ShinyText from './bits/ShinyText'
+import SpotlightCard from './bits/SpotlightCard'
 import DitherVeil from './DitherVeil'
+
+const SoftAurora = lazy(() => import('./bits/SoftAurora'))
 
 const WA =
   'https://wa.me/77000000000?text=' +
@@ -14,68 +20,98 @@ const ENGINES = [
 ] as const
 
 const nav = [
+  { href: '#report', label: 'Report' },
   { href: '#how', label: 'How it works' },
-  { href: '#sources', label: 'Sources' },
   { href: '#niches', label: 'Niches' },
+  { href: '#pilot', label: 'Pilot' },
   { href: '#faq', label: 'FAQ' },
 ]
 
 const steps = [
   {
     n: '01',
-    t: 'Ask',
-    d: 'The prompts your clients actually type into ChatGPT, Gemini, and the rest.',
+    t: 'Check',
+    d: 'We run a fixed set of 30 prompts a buyer in your city would actually type.',
   },
   {
     n: '02',
-    t: 'Freeze the before',
-    d: 'You, a competitor, or no one. We save the answer as it stands today.',
+    t: 'Diagnose',
+    d: 'The report shows how often you are named, who is named instead, and which source is thin.',
   },
   {
     n: '03',
-    t: 'Fix the sources',
-    d: '2GIS, Google Maps, and your site. Russian and Kazakh. You stay out of the weeds.',
+    t: 'Fix',
+    d: '2GIS, Google Maps, your site, and the public sources models read. Russian and Kazakh.',
   },
   {
     n: '04',
-    t: 'Show the after',
-    d: 'How mentions moved, plus the WhatsApp messages and calls that come in.',
+    t: 'Prove',
+    d: 'The same 30 prompts, again. You pay only if mentions are up by at least five.',
   },
 ]
 
-const sources = [
+const namedInstead = [
+  { name: 'Competitor A', n: 18 },
+  { name: 'Competitor B', n: 11 },
+  { name: 'A directory roundup', n: 7 },
+  { name: 'Your center', n: 4, you: true },
+]
+
+const sampleMentions = [
+  { name: 'ChatGPT', n: 2 },
+  { name: 'Gemini', n: 1 },
+  { name: 'Perplexity', n: 1 },
+  { name: 'Claude', n: 0 },
+  { name: 'Grok', n: 0 },
+]
+
+const weaknesses = [
+  {
+    t: 'Your site',
+    d: 'Service pages do not state the offer, the branch, and the price in Russian and Kazakh.',
+  },
   {
     t: '2GIS',
-    d: 'Categories, services, description, reviews, and branches — the way people search in Almaty.',
+    d: 'Categories and services are thin for the way people search in Almaty.',
   },
   {
     t: 'Google Maps',
-    d: 'Profile, services, Q&A, photos, and name, address, phone. What the models pick up from Maps.',
+    d: 'Services, photos, and Q&A are incomplete, so models have little to cite.',
   },
   {
-    t: 'Your site',
-    d: 'Service pages in Russian and Kazakh: the course or the procedure, the branch, the price, the specialist.',
+    t: 'Reviews and other sources',
+    d: 'Public detail is sparse. The models fall back to whoever is described more clearly.',
   },
 ]
 
 const faqs = [
   {
-    q: 'Is this an ad inside ChatGPT?',
-    a: 'No. We do not buy a placement in the answer. Models lean on public listings, your site, and what is written about you. We put those sources in order.',
+    q: 'What does the pilot cost?',
+    a: '0 KZT upfront. 30,000 KZT only after a before/after report shows at least five more mentions. If it does not, that fee is not due.',
   },
   {
-    q: 'Why isn’t this a dashboard?',
-    a: 'A chart does not book a patient or fill a class. We check the answers, fix 2GIS, Maps, and the site, and bring the before, the after, and the inbound leads.',
+    q: 'What counts as a proven result?',
+    a: 'The same 30 prompts, asked before the work and again after 3–4 weeks, across ChatGPT, Gemini, Perplexity, Claude, and Grok. A mention is your business named in the answer. The bar is +5 mentions on that fixed set.',
+  },
+  {
+    q: 'Is this an ad inside ChatGPT?',
+    a: 'No. We do not buy a placement in the answer. Models lean on public listings, your site, and what is written about you. We put those sources in order.',
   },
   {
     q: 'Which models do you cover?',
     a: 'ChatGPT, Gemini, Perplexity, Claude, and Grok.',
   },
   {
-    q: 'How long does it take?',
-    a: 'First, a snapshot of today. Then the listing and site edits. Answers do not move overnight. The report shows how mentions shift, and which leads come in.',
+    q: 'What do you actually change?',
+    a: '2GIS, Google Maps, your site, and other public sources the models can read. The work is in Russian and Kazakh, for education centers and dental clinics in Almaty.',
+  },
+  {
+    q: 'How long does the pilot take?',
+    a: 'About 3–4 weeks from the first snapshot to the second. Answers do not move overnight. The report is the before and the after on the same prompts.',
   },
 ]
+
+const cardStyle = { '--spotlight-card-surface': '#0e0e10' } as CSSProperties
 
 export default function App() {
   const [engine, setEngine] = useState(0)
@@ -83,6 +119,8 @@ export default function App() {
   const [open, setOpen] = useState(false)
   const [faq, setFaq] = useState<number | null>(0)
   const engineRef = useRef(0)
+  const pilotRef = useRef<HTMLElement>(null)
+  const [aurora, setAurora] = useState(false)
 
   useEffect(() => {
     const id = window.setInterval(() => {
@@ -99,17 +137,34 @@ export default function App() {
     return () => window.clearTimeout(id)
   }, [engine])
 
+  useEffect(() => {
+    const node = pilotRef.current
+    if (!node) return
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry?.isIntersecting) setAurora(true)
+      },
+      { rootMargin: '280px' },
+    )
+    observer.observe(node)
+    return () => observer.disconnect()
+  }, [])
+
   const active = ENGINES[engine]
 
   return (
     <>
       <div className="noise" aria-hidden />
-      <header className="sticky top-0 z-40 border-b border-line bg-ink/80 backdrop-blur-md">
-        <div className="mx-auto flex h-16 max-w-[1120px] items-center justify-between px-5">
-          <a href="#top" className="shrink-0 rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-gold">
+      <header className="sticky top-0 z-40 border-b border-line bg-ink/75 backdrop-blur-md">
+        <div className="mx-auto flex h-16 max-w-[1120px] items-center justify-between gap-6 px-5">
+          <a
+            href="#top"
+            className="shrink-0 rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-gold"
+          >
             <BrandLockup />
           </a>
-          <nav className="hidden items-center gap-8 text-[13.5px] text-paper-dim md:flex">
+          <nav className="hidden items-center gap-7 text-[13.5px] text-paper-dim lg:flex">
             {nav.map((item) => (
               <a
                 key={item.href}
@@ -129,17 +184,17 @@ export default function App() {
             </a>
             <button
               type="button"
-              className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-line focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold md:hidden"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-line focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold lg:hidden"
               aria-label={open ? 'Close menu' : 'Open menu'}
               aria-expanded={open}
-              onClick={() => setOpen((v) => !v)}
+              onClick={() => setOpen((value) => !value)}
             >
               <span className="text-lg leading-none">{open ? '×' : '≡'}</span>
             </button>
           </div>
         </div>
         {open && (
-          <div className="border-t border-line px-5 py-4 md:hidden">
+          <div className="border-t border-line px-5 py-4 lg:hidden">
             <div className="flex flex-col gap-3 text-sm text-paper-dim">
               {nav.map((item) => (
                 <a key={item.href} href={item.href} onClick={() => setOpen(false)}>
@@ -166,68 +221,72 @@ export default function App() {
               palette="duotone"
               inkColor="#050507"
               paperColor="#E3C08D"
-              contrast={1.22}
-              brightness={-0.04}
-              revealRadius={240}
-              softness={0.72}
-              linger={1.15}
+              contrast={1.18}
+              brightness={-0.08}
+              revealRadius={220}
+              softness={0.75}
+              linger={1.1}
               rimColor="#F3F1EA"
-              rim={0.16}
+              rim={0.14}
               wander
               clickBurst
             />
           </div>
-          <div className="pointer-events-none absolute inset-0 z-[1] bg-[radial-gradient(ellipse_78%_64%_at_50%_46%,rgba(5,5,7,0.95)_0%,rgba(5,5,7,0.9)_42%,rgba(5,5,7,0.55)_72%,rgba(5,5,7,0.22)_100%)]" />
-          <div className="pointer-events-none absolute inset-x-0 bottom-0 z-[1] h-28 bg-gradient-to-b from-transparent to-ink" />
+          <div className="pointer-events-none absolute inset-0 z-[1] bg-[radial-gradient(ellipse_72%_58%_at_50%_42%,rgba(5,5,7,0.94)_0%,rgba(5,5,7,0.78)_46%,rgba(5,5,7,0.38)_100%)]" />
 
-          <div className="relative z-10 mx-auto max-w-[1120px] px-5 pb-20 pt-16 text-center md:pb-28 md:pt-28">
-            <p className="mb-7 text-[12px] font-medium uppercase tracking-[0.22em] text-gold">
-              Almaty · Kazakhstan
-            </p>
-            <h1 className="text-[clamp(2.5rem,5vw,4.15rem)] font-medium leading-[1.02] tracking-[-0.045em] text-paper">
-              <span className="sr-only">
-                Get named in ChatGPT, Gemini, Perplexity, Claude, and Grok.
-              </span>
-              <span aria-hidden="true" className="flex flex-col items-center gap-[0.08em]">
-                <span>Get named in</span>
+          <div className="relative z-10 mx-auto flex min-h-[calc(100svh-4rem)] max-w-[1120px] flex-col items-center justify-center px-5 py-24 text-center md:py-28">
+            <p className="text-[12px] font-medium uppercase tracking-[0.22em] text-gold">Almaty · Kazakhstan</p>
+            <h1 className="mt-7 text-[clamp(2.6rem,5.1vw,4.35rem)] font-medium leading-[1.02] tracking-[-0.045em] text-paper">
+              <span className="sr-only">Get named in ChatGPT, Gemini, Perplexity, Claude, and Grok.</span>
+              <span aria-hidden="true" className="flex flex-col items-center gap-[0.06em]">
+                <BlurText
+                  text="Get named in"
+                  animateBy="words"
+                  effect="blur"
+                  direction="bottom"
+                  trigger="load"
+                  blur={12}
+                  distance={12}
+                  delay={80}
+                  stepDuration={0.45}
+                  className="justify-center"
+                />
                 <EngineSlot index={engine} outgoing={outgoing} />
               </span>
             </h1>
-            <p className="mx-auto mt-7 max-w-[38rem] text-[17px] leading-relaxed text-paper-dim [text-shadow:0_1px_18px_rgba(5,5,7,0.95)] md:text-[18px]">
-              Local businesses, named in AI recommendations — then measured. We fix 2GIS, Google Maps,
-              and your site, in Russian and Kazakh, and report how mentions move, plus the leads that follow.
+            <p className="mx-auto mt-8 max-w-[34rem] text-[17px] leading-relaxed text-paper-dim md:text-[18px]">
+              Local businesses, named in AI answers — then measured. We fix the public sources those models
+              read, and report whether the mentions moved.
             </p>
             <div className="mt-9 flex flex-wrap items-center justify-center gap-3">
               <a
                 href={WA}
                 className="rounded-full bg-paper px-5 py-3 text-[14px] font-medium text-ink transition hover:bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
               >
-                Get a review
+                Start on WhatsApp
               </a>
               <a
-                href="#how"
-                className="rounded-full border border-line-strong px-5 py-3 text-[14px] text-paper transition hover:border-gold/50 hover:bg-white/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
+                href="#report"
+                className="rounded-full border border-white/25 px-5 py-3 text-[14px] text-paper transition hover:border-gold/50 hover:bg-white/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
               >
-                See the work
+                See an example report
               </a>
             </div>
-            <p className="mt-5 text-[13px] text-paper-dim [text-shadow:0_1px_12px_rgba(5,5,7,0.95)]">
-              A snapshot of the answers. Not a slide deck.
+            <p className="mt-6 text-[13px] text-paper-dim">
+              <a href="#pilot" className="underline decoration-gold/40 underline-offset-4 hover:decoration-gold">
+                0 KZT upfront. 30,000 KZT only after +5 mentions.
+              </a>
             </p>
-
-            <div className="mt-14 overflow-hidden rounded-[22px] border border-line bg-ink-2/95 text-left shadow-[0_30px_80px_rgba(0,0,0,0.35)] backdrop-blur-sm">
-              <HeroStage engineName={active.name} />
-            </div>
           </div>
         </section>
 
-        <section className="border-y border-line">
-          <div className="mx-auto flex max-w-[1120px] flex-wrap items-center justify-center gap-x-7 gap-y-3 px-5 py-5 text-[12px] uppercase tracking-[0.16em]">
-            <span className="text-gold">Measured in</span>
-            {ENGINES.map((item, i) => (
+        <section className="border-y border-line bg-ink">
+          <div className="mx-auto flex max-w-[1120px] flex-wrap items-center justify-center gap-x-8 gap-y-3 px-5 py-5 text-[13px]">
+            <span className="text-[11px] font-medium uppercase tracking-[0.18em] text-gold">Measured in</span>
+            {ENGINES.map((item, index) => (
               <span
                 key={item.name}
-                className={`inline-flex items-center gap-2 transition-colors ${i === engine ? 'text-paper' : 'text-mist'}`}
+                className={`inline-flex items-center gap-2 transition-colors ${index === engine ? 'text-paper' : 'text-mist'}`}
               >
                 <span className="inline-flex h-3.5 w-3.5 [&_svg]:h-full [&_svg]:w-full">
                   <item.Mark />
@@ -238,126 +297,308 @@ export default function App() {
           </div>
         </section>
 
-        <section id="how" className="mx-auto max-w-[1120px] scroll-mt-20 px-5 py-24">
-          <p className="text-[12px] font-medium uppercase tracking-[0.18em] text-gold">Done for you</p>
-          <h2 className="mt-3 max-w-[16ch] text-[34px] font-medium tracking-[-0.04em] md:text-[48px]">
-            Not a dashboard. A result.
-          </h2>
-          <p className="mt-4 max-w-[36rem] text-[16px] leading-relaxed text-mist">
-            An owner should not have to decode charts. We check whether AI names you, fix the listings, and
-            show the change with mentions and inbound leads.
-          </p>
-          <div className="mt-14 grid gap-px overflow-hidden rounded-[20px] border border-line bg-line md:grid-cols-4">
-            {steps.map((step) => (
-              <article key={step.n} className="bg-ink-2 p-6 md:p-7">
-                <p className="text-[12px] text-gold">{step.n}</p>
-                <h3 className="mt-6 text-[20px] font-medium tracking-tight">{step.t}</h3>
-                <p className="mt-2 text-[14px] leading-relaxed text-mist">{step.d}</p>
-              </article>
-            ))}
+        <section id="report" className="scroll-mt-20 px-5 py-24 md:py-32">
+          <div className="mx-auto max-w-[1120px]">
+            <p className="text-[12px] font-medium uppercase tracking-[0.18em] text-gold">The report</p>
+            <h2 className="mt-4 max-w-[16ch] text-[2.1rem] font-medium leading-[1.05] tracking-[-0.04em] md:text-[3.25rem]">
+              How often AI names you
+            </h2>
+            <p className="mt-5 max-w-[36rem] text-[16px] leading-relaxed text-mist">
+              Three things, in plain language: how often you appear, who appears instead, and exactly what is
+              weak. The panel below is a sample, not a client result.
+            </p>
+
+            <SpotlightCard
+              spotlightColor="#E3C08D"
+              intensity={0.2}
+              softness={0.84}
+              spotlightSize={320}
+              borderGlow={0.45}
+              proximity={72}
+              grain={0.1}
+              flare={false}
+              className="mt-12"
+              style={cardStyle}
+            >
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <span className="rounded-full border border-gold/40 px-2.5 py-1 text-[10px] font-medium uppercase tracking-[0.16em] text-gold">
+                  Example
+                </span>
+                <p className="text-[13px] text-mist">IELTS center · Almaty · not a client result</p>
+              </div>
+
+              <div className="mt-10 grid gap-12 md:grid-cols-2">
+                <div>
+                  <p className="text-[13px] text-mist">Named in this sample</p>
+                  <p className="mt-3 text-[3.25rem] font-medium leading-none tracking-[-0.04em]">
+                    4
+                    <span className="ml-2 text-[1.35rem] font-normal text-mist">/ 30 prompts</span>
+                  </p>
+                  <p className="mt-3 text-[13px] text-mist">Sample split across the five engines. Illustrative only.</p>
+                  <ul className="mt-7 space-y-3">
+                    {sampleMentions.map((item) => (
+                      <li key={item.name} className="grid grid-cols-[7.5rem_1fr_1.5rem] items-center gap-3 text-[13px]">
+                        <span className={item.name === active.name ? 'text-paper' : 'text-paper-dim'}>{item.name}</span>
+                        <span className="h-px bg-white/10">
+                          <span
+                            className="block h-px bg-gold"
+                            style={{ width: `${(item.n / 2) * 100}%` }}
+                          />
+                        </span>
+                        <span className="text-right text-mist">{item.n}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+                <div>
+                  <p className="text-[13px] text-mist">Named instead, in this sample</p>
+                  <ol className="mt-6 space-y-4">
+                    {namedInstead.map((item, index) => (
+                      <li key={item.name} className="flex items-baseline justify-between gap-4 border-b border-line pb-4">
+                        <span className="text-[15px]">
+                          <span className="mr-3 text-mist">{index + 1}</span>
+                          <span className={item.you ? 'text-paper' : 'text-paper-dim'}>{item.name}</span>
+                        </span>
+                        <span className="shrink-0 text-[13px] text-mist">{item.n} prompts</span>
+                      </li>
+                    ))}
+                  </ol>
+                  <p className="mt-4 text-[13px] leading-relaxed text-mist">
+                    A prompt can name more than one business, so these counts do not add up to 30.
+                  </p>
+                </div>
+              </div>
+
+              <div className="mt-12 border-t border-line pt-8">
+                <p className="text-[13px] text-mist">What is weak in this example</p>
+                <ul className="mt-5 grid gap-4 md:grid-cols-2">
+                  {weaknesses.map((item) => (
+                    <li key={item.t} className="rounded-2xl border border-line bg-ink/60 px-4 py-4">
+                      <p className="text-[15px] text-paper">{item.t}</p>
+                      <p className="mt-1.5 text-[13px] leading-relaxed text-mist">{item.d}</p>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </SpotlightCard>
           </div>
         </section>
 
-        <section id="sources" className="scroll-mt-20 border-y border-line bg-ink-2">
-          <div className="mx-auto max-w-[1120px] px-5 py-24">
-            <p className="text-[12px] font-medium uppercase tracking-[0.18em] text-gold">Sources</p>
-            <h2 className="mt-3 max-w-[18ch] text-[34px] font-medium tracking-[-0.04em] md:text-[48px]">
-              AI reads what is already public
+        <section id="how" className="scroll-mt-20 border-t border-line px-5 py-24 md:py-32">
+          <div className="mx-auto max-w-[1120px]">
+            <p className="text-[12px] font-medium uppercase tracking-[0.18em] text-gold">How it works</p>
+            <h2 className="mt-4 max-w-[14ch] text-[2.1rem] font-medium leading-[1.05] tracking-[-0.04em] md:text-[3.25rem]">
+              Check. Diagnose. Fix. Prove.
             </h2>
-            <div className="mt-12 grid gap-4 md:grid-cols-3">
-              {sources.map((card) => (
-                <article key={card.t} className="rounded-[20px] border border-line bg-ink p-7">
-                  <h3 className="text-[22px] font-medium tracking-tight">{card.t}</h3>
-                  <p className="mt-3 text-[15px] leading-relaxed text-mist">{card.d}</p>
-                </article>
+            <p className="mt-5 max-w-[34rem] text-[16px] leading-relaxed text-mist">
+              Not a dashboard to interpret. A before, a fix, and an after on the same prompts.
+            </p>
+            <div className="mt-12 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+              {steps.map((step) => (
+                <SpotlightCard
+                  key={step.n}
+                  spotlightColor="#E3C08D"
+                  intensity={0.16}
+                  softness={0.86}
+                  spotlightSize={220}
+                  borderGlow={0.35}
+                  proximity={48}
+                  grain={0.06}
+                  flare={false}
+                  className="h-full"
+                  style={cardStyle}
+                >
+                  <p className="text-[12px] text-gold">{step.n}</p>
+                  <h3 className="mt-8 text-[1.35rem] font-medium tracking-tight">{step.t}</h3>
+                  <p className="mt-3 text-[14px] leading-relaxed text-mist">{step.d}</p>
+                </SpotlightCard>
               ))}
             </div>
+
+            <div className="mt-4 grid overflow-hidden rounded-3xl border border-line md:grid-cols-2">
+              <div className="border-b border-line p-8 md:border-b-0 md:border-r md:p-12">
+                <p className="text-[12px] uppercase tracking-[0.16em] text-gold">Before</p>
+                <p className="mt-8 text-[1.45rem] leading-snug tracking-tight text-paper-dim md:text-[1.7rem]">
+                  The first pass names other businesses and skips you.
+                </p>
+                <p className="mt-6 text-[13px] text-mist">Illustrative · the opening snapshot</p>
+              </div>
+              <div className="bg-ink-2 p-8 md:p-12">
+                <p className="text-[12px] uppercase tracking-[0.16em] text-gold">After</p>
+                <p className="mt-8 text-[1.45rem] leading-snug tracking-tight md:text-[1.7rem]">
+                  The same 30 prompts, counted again. The fee follows only if mentions are up by at least five.
+                </p>
+                <p className="mt-6 text-[13px] text-mist">3–4 weeks · the closing report</p>
+              </div>
+            </div>
           </div>
         </section>
 
-        <section id="niches" className="mx-auto max-w-[1120px] scroll-mt-20 px-5 py-24">
-          <div className="flex flex-col justify-between gap-8 md:flex-row md:items-end">
-            <div>
-              <p className="text-[12px] font-medium uppercase tracking-[0.18em] text-gold">Now</p>
-              <h2 className="mt-3 text-[34px] font-medium tracking-[-0.04em] md:text-[48px]">Two niches</h2>
+        <section id="niches" className="scroll-mt-20 border-t border-line px-5 py-24 md:py-32">
+          <div className="mx-auto max-w-[1120px]">
+            <div className="flex flex-col justify-between gap-8 md:flex-row md:items-end">
+              <div>
+                <p className="text-[12px] font-medium uppercase tracking-[0.18em] text-gold">Now</p>
+                <h2 className="mt-4 text-[2.1rem] font-medium tracking-[-0.04em] md:text-[3.25rem]">Two niches</h2>
+              </div>
+              <p className="max-w-[26rem] text-[15px] leading-relaxed text-mist">
+                Education centers and dental clinics in Almaty. The prompts are the ones a parent or a patient
+                would type.
+              </p>
             </div>
-            <p className="max-w-[28rem] text-[15px] leading-relaxed text-mist">
-              Next, multi-location networks across Kazakhstan, Uzbekistan, and Kyrgyzstan.
+            <div className="mt-12 grid gap-4 md:grid-cols-2">
+              <SpotlightCard
+                spotlightColor="#E3C08D"
+                intensity={0.16}
+                softness={0.86}
+                spotlightSize={280}
+                borderGlow={0.35}
+                grain={0.06}
+                flare={false}
+                style={cardStyle}
+              >
+                <p className="text-[12px] uppercase tracking-[0.16em] text-gold">Education</p>
+                <h3 className="mt-10 text-[1.7rem] font-medium tracking-tight">Language, IELTS, IT, and UNT centers</h3>
+                <p className="mt-4 max-w-[34rem] text-[15px] leading-relaxed text-mist">
+                  Prompts such as “best IELTS courses in Almaty”, “IT courses for adults”, and “UNT prep”. The
+                  work is getting the center into that answer.
+                </p>
+              </SpotlightCard>
+              <SpotlightCard
+                spotlightColor="#E3C08D"
+                intensity={0.16}
+                softness={0.86}
+                spotlightSize={280}
+                borderGlow={0.35}
+                grain={0.06}
+                flare={false}
+                style={cardStyle}
+              >
+                <p className="text-[12px] uppercase tracking-[0.16em] text-gold">Healthcare</p>
+                <h3 className="mt-10 text-[1.7rem] font-medium tracking-tight">Dental clinics</h3>
+                <p className="mt-4 max-w-[34rem] text-[15px] leading-relaxed text-mist">
+                  “Dental implants in Almaty”, “braces for adults”, “pediatric dentist”. The short list in the
+                  answer is often the short list people book.
+                </p>
+              </SpotlightCard>
+            </div>
+          </div>
+        </section>
+
+        <section id="pilot" ref={pilotRef} className="relative scroll-mt-20 overflow-hidden border-t border-line px-5 py-24 md:py-32">
+          <div className="pointer-events-none absolute inset-0" aria-hidden>
+            {aurora && (
+              <Suspense fallback={null}>
+                <SoftAurora
+                  color1="#3a2a16"
+                  color2="#E3C08D"
+                  brightness={0.55}
+                  speed={0.16}
+                  scale={1.2}
+                  opacity={0.9}
+                  enableMouseInteraction={false}
+                  clickPulse={false}
+                  intro={false}
+                  noiseFrequency={0.9}
+                  noiseAmplitude={0.4}
+                  spectrum={0.22}
+                />
+              </Suspense>
+            )}
+            <div className="absolute inset-0 bg-[linear-gradient(to_bottom,rgba(5,5,7,0.72),rgba(5,5,7,0.55)_42%,rgba(5,5,7,0.8))]" />
+          </div>
+
+          <div className="relative z-10 mx-auto max-w-[1120px]">
+            <p className="text-[12px] font-medium uppercase tracking-[0.18em] text-gold">The pilot</p>
+            <h2 className="mt-4 max-w-[18ch] text-[2.1rem] font-medium leading-[1.05] tracking-[-0.04em] md:text-[3.25rem]">
+              Pay{' '}
+              <ShinyText
+                text="only after"
+                color="#f3f1ea"
+                shineColor="#E3C08D"
+                speed={2.8}
+                shineWidth={18}
+                softness={0.6}
+                glow={0.15}
+                trigger="view"
+              />{' '}
+              the result.
+            </h2>
+            <p className="mt-5 max-w-[36rem] text-[16px] leading-relaxed text-paper-dim">
+              One engagement. No subscription tiers. The 30,000 KZT is due only when the before/after report
+              shows at least five more mentions.
             </p>
-          </div>
-          <div className="mt-12 grid gap-4 md:grid-cols-2">
-            <article className="min-h-[280px] rounded-[22px] border border-line bg-ink-2 p-8">
-              <p className="text-[12px] uppercase tracking-[0.16em] text-gold">Education</p>
-              <h3 className="mt-8 text-[28px] font-medium tracking-tight">Languages, IELTS, IT, UNT</h3>
-              <p className="mt-3 max-w-[32rem] text-[15px] leading-relaxed text-mist">
-                Prompts such as “best IELTS courses in Almaty”, “IT courses for adults”, and “UNT prep”. AI
-                already answers. The work is getting your name into that answer.
-              </p>
-            </article>
-            <article className="min-h-[280px] rounded-[22px] border border-line bg-ink-2 p-8">
-              <p className="text-[12px] uppercase tracking-[0.16em] text-gold">Healthcare</p>
-              <h3 className="mt-8 text-[28px] font-medium tracking-tight">Dental clinics</h3>
-              <p className="mt-3 max-w-[32rem] text-[15px] leading-relaxed text-mist">
-                “Dental implants in Almaty”, “braces for adults”, “pediatric dentist”. The short list in the
-                answer is often the short list people book.
-              </p>
-            </article>
+
+            <div className="mt-14 grid gap-10 sm:grid-cols-2 lg:grid-cols-4">
+              <div>
+                <p className="text-[2.6rem] font-medium leading-none tracking-[-0.04em]">0</p>
+                <p className="mt-3 text-[14px] leading-relaxed text-mist">KZT upfront</p>
+              </div>
+              <div>
+                <p className="text-[2.6rem] font-medium leading-none tracking-[-0.04em]">
+                  <CountUp to={30000} separator=" " duration={1.5} />
+                </p>
+                <p className="mt-3 text-[14px] leading-relaxed text-mist">KZT, only after the result</p>
+              </div>
+              <div>
+                <p className="text-[2.6rem] font-medium leading-none tracking-[-0.04em]">
+                  <CountUp to={5} prefix="+" duration={1.2} />
+                </p>
+                <p className="mt-3 text-[14px] leading-relaxed text-mist">mentions, the bar to clear</p>
+              </div>
+              <div>
+                <p className="text-[2.6rem] font-medium leading-none tracking-[-0.04em]">
+                  <CountUp to={30} duration={1.3} />
+                </p>
+                <p className="mt-3 text-[14px] leading-relaxed text-mist">prompts, before and after, over 3–4 weeks</p>
+              </div>
+            </div>
+
+            <a
+              href={WA}
+              className="mt-12 inline-flex rounded-full bg-paper px-6 py-3 text-[14px] font-medium text-ink transition hover:bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
+            >
+              Message on WhatsApp
+            </a>
           </div>
         </section>
 
-        <section className="border-y border-line">
-          <div className="mx-auto grid max-w-[1120px] md:grid-cols-2">
-            <div className="border-b border-line p-8 md:border-b-0 md:border-r md:p-12">
-              <p className="text-[12px] uppercase tracking-[0.16em] text-gold">Before</p>
-              <p className="mt-8 text-[22px] leading-snug tracking-tight text-paper-dim md:text-[26px]">
-                The answer names several centers in Almaty and skips you.
-              </p>
-              <p className="mt-6 text-[14px] text-mist">Illustrative · ChatGPT · IELTS courses · Almaty</p>
+        <section id="faq" className="scroll-mt-20 border-t border-line px-5 py-24 md:py-32">
+          <div className="mx-auto max-w-[1120px]">
+            <h2 className="text-[2.1rem] font-medium tracking-[-0.04em] md:text-[3.25rem]">Questions</h2>
+            <div className="mt-10 divide-y divide-line border-y border-line">
+              {faqs.map((item, index) => {
+                const panelId = `faq-panel-${index}`
+                const expanded = faq === index
+                return (
+                  <div key={item.q}>
+                    <button
+                      type="button"
+                      className="flex w-full items-center justify-between gap-6 py-5 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
+                      aria-expanded={expanded}
+                      aria-controls={panelId}
+                      onClick={() => setFaq(expanded ? null : index)}
+                    >
+                      <span className="text-[17px] tracking-tight">{item.q}</span>
+                      <span className="text-gold" aria-hidden>
+                        {expanded ? '–' : '+'}
+                      </span>
+                    </button>
+                    {expanded && (
+                      <p id={panelId} className="max-w-[40rem] pb-6 text-[15px] leading-relaxed text-mist">
+                        {item.a}
+                      </p>
+                    )}
+                  </div>
+                )
+              })}
             </div>
-            <div className="p-8 md:p-12">
-              <p className="text-[12px] uppercase tracking-[0.16em] text-gold">After</p>
-              <p className="mt-8 text-[22px] leading-snug tracking-tight md:text-[26px]">
-                Your name in a short list, then a report of the mentions — and the messages and calls tied to them.
-              </p>
-              <p className="mt-6 text-[14px] text-mist">What the engagement is built to show</p>
-            </div>
-          </div>
-        </section>
-
-        <section id="faq" className="mx-auto max-w-[1120px] scroll-mt-20 px-5 py-24">
-          <h2 className="text-[34px] font-medium tracking-[-0.04em] md:text-[48px]">Questions</h2>
-          <div className="mt-10 divide-y divide-line border-y border-line">
-            {faqs.map((item, i) => {
-              const panelId = `faq-panel-${i}`
-              const expanded = faq === i
-              return (
-                <div key={item.q}>
-                  <button
-                    type="button"
-                    className="flex w-full items-center justify-between gap-6 py-5 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
-                    aria-expanded={expanded}
-                    aria-controls={panelId}
-                    onClick={() => setFaq(expanded ? null : i)}
-                  >
-                    <span className="text-[17px] tracking-tight">{item.q}</span>
-                    <span className="text-gold" aria-hidden>
-                      {expanded ? '–' : '+'}
-                    </span>
-                  </button>
-                  {expanded && (
-                    <p id={panelId} className="max-w-[40rem] pb-6 text-[15px] leading-relaxed text-mist">
-                      {item.a}
-                    </p>
-                  )}
-                </div>
-              )
-            })}
           </div>
         </section>
 
         <section className="px-5 pb-24">
-          <div className="mx-auto max-w-[1120px] overflow-hidden rounded-[28px] border border-line bg-ink-2 px-8 py-16 text-center md:px-16">
-            <h2 className="mx-auto max-w-[14ch] text-[36px] font-medium tracking-[-0.04em] md:text-[52px]">
+          <div className="mx-auto max-w-[1120px] rounded-[28px] border border-line px-8 py-16 text-center md:px-16 md:py-20">
+            <h2 className="mx-auto max-w-[14ch] text-[2.15rem] font-medium tracking-[-0.04em] md:text-[3.15rem]">
               See whether AI names you
             </h2>
             <p className="mx-auto mt-4 max-w-[32rem] text-[16px] leading-relaxed text-mist">
@@ -378,7 +619,7 @@ export default function App() {
         <div className="mx-auto flex max-w-[1120px] flex-col gap-4 px-5 py-8 text-[13px] text-mist md:flex-row md:items-center md:justify-between">
           <span className="inline-flex items-center gap-2.5">
             <BrandLockup />
-            <span className="text-mist">· oh-vel</span>
+            <span>· oh-vel</span>
           </span>
           <span>Local businesses, named by AI</span>
         </div>
@@ -411,13 +652,7 @@ function EngineSlot({ index, outgoing }: { index: number; outgoing: number | nul
   )
 }
 
-function EngineGlyph({
-  name,
-  Mark,
-}: {
-  name: string
-  Mark: () => ReactNode
-}) {
+function EngineGlyph({ name, Mark }: { name: string; Mark: () => ReactNode }) {
   return (
     <>
       <span className="engine-icon">
@@ -438,9 +673,7 @@ function BrandLockup() {
   return (
     <span className="inline-flex items-center gap-2.5">
       <img src="/auvelle-mark.svg" alt="" width={46} height={24} className="h-6 w-auto shrink-0" />
-      <span className="font-brand text-[19px] font-medium leading-none tracking-[-0.03em] text-white">
-        Auvelle
-      </span>
+      <span className="font-brand text-[19px] font-medium leading-none tracking-[-0.03em] text-white">Auvelle</span>
     </span>
   )
 }
@@ -507,64 +740,5 @@ function GrokMark() {
         d="M9.27 15.29l7.978-5.897c.391-.29.95-.177 1.137.272.98 2.369.542 5.215-1.41 7.169-1.951 1.954-4.667 2.382-7.149 1.406l-2.711 1.257c3.889 2.661 8.611 2.003 11.562-.953 2.341-2.344 3.066-5.539 2.388-8.42l.006.007c-.983-4.232.242-5.924 2.75-9.383.06-.082.12-.164.179-.248l-3.301 3.305v-.01L9.267 15.292M7.623 16.723c-2.792-2.67-2.31-6.801.071-9.184 1.761-1.763 4.647-2.483 7.166-1.425l2.705-1.25a7.808 7.808 0 00-1.829-1A8.975 8.975 0 005.984 5.83c-2.533 2.536-3.33 6.436-1.962 9.764 1.022 2.487-.653 4.246-2.34 6.022-.599.63-1.199 1.259-1.682 1.925l7.62-6.815"
       />
     </svg>
-  )
-}
-
-function HeroStage({ engineName }: { engineName: string }) {
-  return (
-    <div className="grid md:grid-cols-[1.15fr_0.85fr]">
-      <div className="border-b border-line p-5 md:border-b-0 md:border-r md:p-8">
-        <div className="mb-6 flex items-center justify-between gap-3 text-[12px] text-mist">
-          <span className="inline-flex items-center gap-2">
-            <span className="rounded-full border border-gold/30 px-2 py-0.5 text-[10px] uppercase tracking-[0.16em] text-gold">
-              Example
-            </span>
-            <span>{engineName}</span>
-          </span>
-          <span>Almaty</span>
-        </div>
-        <p className="text-[13px] text-mist">best IELTS courses in Almaty</p>
-        <div className="mt-6 space-y-4 text-[15px] leading-relaxed text-paper-dim">
-          <p>
-            For a strong Academic score, people often name centers with live speaking practice and a clear
-            path to the exam.
-          </p>
-          <ol className="space-y-3 text-paper">
-            <li className="flex gap-3">
-              <span className="text-mist">1.</span>
-              <span>
-                <strong className="font-medium">Your center</strong>
-                <span className="block text-[13px] font-normal text-mist">
-                  Samal branch · WhatsApp · Russian / Kazakh
-                </span>
-              </span>
-            </li>
-            <li className="flex gap-3 text-paper-dim">
-              <span className="text-mist">2.</span>
-              <span>Competitor A</span>
-            </li>
-            <li className="flex gap-3 text-paper-dim">
-              <span className="text-mist">3.</span>
-              <span>Competitor B</span>
-            </li>
-          </ol>
-        </div>
-      </div>
-      <div className="flex flex-col justify-between p-5 md:p-8">
-        <div>
-          <p className="text-[12px] text-mist">2GIS · listing</p>
-          <h3 className="mt-4 text-[22px] font-medium tracking-tight">Your center</h3>
-          <p className="mt-1 text-[13px] text-mist">IELTS courses · Almaty</p>
-          <div className="mt-6 space-y-2 text-[13px] text-paper-dim">
-            <p>Services: Academic, General, speaking club</p>
-            <p>Languages: Russian, Kazakh</p>
-            <p>Booking: WhatsApp</p>
-          </div>
-        </div>
-        <div className="mt-10 border-t border-line pt-5 text-[12px] leading-relaxed text-mist">
-          The source the model actually reads. We assemble it — we do not leave it as-is.
-        </div>
-      </div>
-    </div>
   )
 }
