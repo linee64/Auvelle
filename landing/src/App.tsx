@@ -668,7 +668,13 @@ function EngineGlyph({ name, Mark }: { name: string; Mark: () => ReactNode }) {
 function BrandLockup() {
   return (
     <span className="inline-flex items-center gap-2.5">
-      <img src="/auvelle-mark.svg" alt="" width={46} height={24} className="h-6 w-auto shrink-0" />
+      <img
+        src={`${import.meta.env.BASE_URL}auvelle-mark.svg`}
+        alt=""
+        width={46}
+        height={24}
+        className="h-6 w-auto shrink-0"
+      />
       <span className="font-brand text-[19px] font-medium leading-none tracking-[-0.03em] text-white">Auvelle</span>
     </span>
   )

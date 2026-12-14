@@ -31,7 +31,7 @@ export interface DitherVeilProps {
 
 type Settings = Required<Omit<DitherVeilProps, 'src' | 'className'>>
 
-const DEFAULT_SRC = '/hero-earth.jpg'
+const DEFAULT_SRC = `${import.meta.env.BASE_URL}hero-earth.jpg`
 const ORDERED: Record<string, number> = { bayer: 0, noise: 1, lines: 2 }
 const KERNELS: Record<string, Kernel> = {
   atkinson: [
